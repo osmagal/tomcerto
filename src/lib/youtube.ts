@@ -74,16 +74,29 @@ export function normalizeTitle(rawTitle: string, channelName?: string | null): {
 
 export async function fetchYoutubeOEmbed(videoId: string): Promise<{ rawTitle: string; authorName: string }> {
   if (!YOUTUBE_ID_REGEX.test(videoId)) throw new Error("video_id inválido");
-  const oembedUrl = `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`;
-  const resp = await fetch(oembedUrl, { signal: AbortSignal.timeout(5000) });
-  if (!resp.ok) {
-    return { rawTitle: `Música ${videoId}`, authorName: "Artista Desconhecido" };
+  const ytUrl = `https://www.youtube.com/watch?v=${videoId}`;
+
+  for (const endpoint of [
+    `https://www.youtube.com/oembed?url=${encodeURIComponent(ytUrl)}&format=json`,
+    `https://noembed.com/embed?url=${encodeURIComponent(ytUrl)}`,
+  ]) {
+    try {
+      const resp = await fetch(endpoint, { signal: AbortSignal.timeout(5000) });
+      if (resp.ok) {
+        const data = (await resp.json()) as { title?: string; author_name?: string };
+        if (data.title) {
+          return {
+            rawTitle: data.title,
+            authorName: data.author_name || "Artista Desconhecido",
+          };
+        }
+      }
+    } catch {
+      // tenta próximo endpoint
+    }
   }
-  const data = (await resp.json()) as { title?: string; author_name?: string };
-  return {
-    rawTitle: data.title || `Música ${videoId}`,
-    authorName: data.author_name || "Artista Desconhecido",
-  };
+
+  return { rawTitle: `Música ${videoId}`, authorName: "Artista Desconhecido" };
 }
 
 export function validateCifraClubUrl(url: string): string {

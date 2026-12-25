@@ -9,7 +9,7 @@ function getSecret(): string {
 export function isAllowedPreviewHost(hostname: string): boolean {
   const host = hostname.toLowerCase();
   if (host === "audio-ssl.itunes.apple.com") return true;
-  if (/^cdns-preview-[a-z0-9]+\.dzcdn\.net$/.test(host)) return true;
+  if (/^cdn[st]-preview(?:-[a-z0-9]+)?\.dzcdn\.net$/.test(host)) return true;
   return false;
 }
 
