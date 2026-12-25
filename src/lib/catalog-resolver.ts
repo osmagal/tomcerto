@@ -12,8 +12,9 @@ export async function resolveCifraClubCanonicalUrl(
   artist: string,
   title: string
 ): Promise<{ url: string | null; verified: boolean }> {
+  const firstSong = title.split(/[+/]/)[0].trim();
   const aSlug = slugify(artist);
-  const tSlug = slugify(title);
+  const tSlug = slugify(firstSong);
   if (!aSlug || !tSlug) return { url: null, verified: false };
 
   const candidate = `https://www.cifraclub.com.br/${aSlug}/${tSlug}/`;
@@ -33,14 +34,15 @@ export async function resolveCifraClubCanonicalUrl(
   return { url: candidate, verified: false };
 }
 
-export async function findOfficialPreviewUrl(artist: string, title: string): Promise<string | null> {
-  const term = encodeURIComponent(`${artist} ${title}`.trim());
+async function searchItunesAndDeezer(queryText: string): Promise<string | null> {
+  const term = encodeURIComponent(queryText.trim());
+  if (!term) return null;
 
-  // 1. Tenta iTunes Search API (previews AAC/M4A oficiais de 30s)
   try {
-    const itunesResp = await fetch(`https://itunes.apple.com/search?term=${term}&media=music&limit=3`, {
-      signal: AbortSignal.timeout(4500),
-    });
+    const itunesResp = await fetch(
+      `https://itunes.apple.com/search?term=${term}&country=BR&media=music&limit=3`,
+      { signal: AbortSignal.timeout(4000) }
+    );
     if (itunesResp.ok) {
       const data = (await itunesResp.json()) as { results?: Array<{ previewUrl?: string }> };
       const preview = data.results?.find((r) => r.previewUrl)?.previewUrl;
@@ -50,10 +52,9 @@ export async function findOfficialPreviewUrl(artist: string, title: string): Pro
     // tenta Deezer
   }
 
-  // 2. Fallback: Deezer API (previews MP3 oficiais de 30s)
   try {
     const deezerResp = await fetch(`https://api.deezer.com/search?q=${term}&limit=3`, {
-      signal: AbortSignal.timeout(4500),
+      signal: AbortSignal.timeout(4000),
     });
     if (deezerResp.ok) {
       const data = (await deezerResp.json()) as { data?: Array<{ preview?: string }> };
@@ -61,7 +62,27 @@ export async function findOfficialPreviewUrl(artist: string, title: string): Pro
       if (preview) return preview;
     }
   } catch {
-    // sem preview disponível
+    // segue para próximo fallback
+  }
+
+  return null;
+}
+
+export async function findOfficialPreviewUrl(artist: string, title: string): Promise<string | null> {
+  const firstSong = title.split(/[+/]/)[0].trim();
+  const queries = Array.from(
+    new Set(
+      [
+        `${artist} ${title}`.trim(),
+        `${firstSong} ${artist}`.trim(),
+        firstSong,
+      ].filter((q) => q.length >= 3)
+    )
+  );
+
+  for (const q of queries) {
+    const found = await searchItunesAndDeezer(q);
+    if (found) return found;
   }
 
   return null;

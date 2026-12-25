@@ -8,10 +8,11 @@ const ALLOWED_YOUTUBE_HOSTS = new Set([
 ]);
 
 const NOISE_PATTERNS = [
-  /\((?:ao vivo|live|clipe oficial|official video|official music video|lyric video|letra|áudio oficial|official audio|4k|hd|acústico|acoustic)[^)]*\)/gi,
-  /\[(?:ao vivo|live|clipe oficial|official video|official music video|lyric video|letra|4k|hd|acústico|acoustic)[^\]]*\]/gi,
+  /\((?:ao vivo|live|clipe oficial|official video|official music video|lyric video|letra|áudio oficial|official audio|4k|hd|acústico|acoustic|medley|cover|playback)[^)]*\)/gi,
+  /\[(?:ao vivo|live|clipe oficial|official video|official music video|lyric video|letra|4k|hd|acústico|acoustic|medley|cover|playback)[^\]]*\]/gi,
   /\b(?:ao vivo|clipe oficial|official video|lyric video|4k remaster|remastered)\b/gi,
   /\b(?:feat\.?|ft\.?)\s+[^-([\]]+/gi,
+  /@[a-zA-Z0-9_.-]+/g,
 ];
 
 export function extractYoutubeVideoId(url: string): string {
@@ -53,13 +54,18 @@ export function normalizeTitle(rawTitle: string, channelName?: string | null): {
   }
   cleaned = cleaned.replace(/\s{2,}/g, " ").replace(/^[\s\-|•]+|[\s\-|•]+$/g, "");
 
-  if (cleaned.includes(" - ")) {
-    const [artist, ...rest] = cleaned.split(" - ");
-    return { artist: artist.trim(), title: rest.join(" - ").trim() };
-  }
-  if (cleaned.includes(" – ")) {
-    const [artist, ...rest] = cleaned.split(" – ");
-    return { artist: artist.trim(), title: rest.join(" – ").trim() };
+  const sep = cleaned.includes(" - ") ? " - " : cleaned.includes(" – ") ? " – " : null;
+  if (sep) {
+    const [left, ...rest] = cleaned.split(sep);
+    const right = rest.join(sep).replace(/,\s*$/, "").trim();
+    const leftClean = left.replace(/,\s*$/, "").trim();
+    const ch = (channelName || "").replace(" - Topic", "").trim().toLowerCase();
+
+    // Em vídeos brasileiros ("Música - Artista"), se o canal bater com o lado direito, inverte
+    if (ch && right.toLowerCase().includes(ch) && !leftClean.toLowerCase().includes(ch)) {
+      return { artist: right.split(",")[0].trim(), title: leftClean };
+    }
+    return { artist: leftClean.split(",")[0].trim(), title: right };
   }
 
   const fallbackArtist = (channelName || "Artista Desconhecido").replace(" - Topic", "").trim();
