@@ -1,0 +1,18 @@
+# Environment & secrets (NEVER commit)
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/dev-dist/
+
+# OS / Editor
+.DS_Store
