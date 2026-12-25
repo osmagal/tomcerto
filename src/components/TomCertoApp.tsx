@@ -50,7 +50,12 @@ export const TomCertoApp: React.FC<Props> = ({ initialSharedUrl = "", initialTab
   };
 
   const handleGoogleLogin = async () => {
-    await supabase.auth.signInWithOAuth({ provider: "google" });
+    setAuthMsg(null);
+    const { error: err } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin },
+    });
+    if (err) setAuthMsg(err.message);
   };
 
   const handleAnalyze = async (e: React.FormEvent) => {
