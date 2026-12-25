@@ -3,16 +3,10 @@
 .env.*
 !.env.example
 
-# Python
-__pycache__/
-*.py[cod]
-.venv/
-.pytest_cache/
-
-# Node / Frontend
+# Next.js / Node
 node_modules/
-frontend/dist/
-frontend/dev-dist/
+.next/
+out/
 
 # OS / Editor
 .DS_Store

@@ -1,1 +1,0 @@
-{"root":["./src/App.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/AnalysisResultCard.tsx","./src/components/LiveAcapellaModal.tsx","./src/components/RehearsalRoomView.tsx","./src/components/VocalCalibration.tsx","./src/lib/api.ts","./src/lib/musicUtils.ts","./src/lib/supabase.ts"],"version":"5.9.3"}
