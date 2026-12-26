@@ -50,13 +50,32 @@ export const BrowserAnalyzerProgress: React.FC<Props> = ({ metadata, instrument,
         const decoded = await ctx.decodeAudioData(arrayBuf);
         await ctx.close();
 
-        // Extração mono com cancelamento leve de lateralidade (Mid = (L+R)/2)
+        // Extração mono Mid (L+R)/2 + filtro passa-banda vocal (140–1050 Hz) via OfflineAudioContext
+        const offline = new OfflineAudioContext(1, decoded.length, decoded.sampleRate);
+        const src = offline.createBufferSource();
+        const monoBuf = offline.createBuffer(1, decoded.length, decoded.sampleRate);
         const left = decoded.getChannelData(0);
         const right = decoded.numberOfChannels > 1 ? decoded.getChannelData(1) : left;
-        const mono = new Float32Array(left.length);
+        const ch0 = monoBuf.getChannelData(0);
         for (let i = 0; i < left.length; i++) {
-          mono[i] = (left[i] + right[i]) * 0.5;
+          ch0[i] = (left[i] + right[i]) * 0.5;
         }
+        src.buffer = monoBuf;
+
+        const hp = offline.createBiquadFilter();
+        hp.type = "highpass";
+        hp.frequency.value = 140;
+
+        const lp = offline.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.value = 1050;
+
+        src.connect(hp);
+        hp.connect(lp);
+        lp.connect(offline.destination);
+        src.start(0);
+        const filtered = await offline.startRendering();
+        const mono = filtered.getChannelData(0);
 
         if (cancelled) return;
         setStage("Analisando curva melódica no navegador...");

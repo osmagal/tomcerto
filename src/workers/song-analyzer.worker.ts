@@ -66,7 +66,7 @@ export interface AnalyzeSongMessage {
 self.onmessage = (event: MessageEvent<AnalyzeSongMessage>) => {
   const { samples, sampleRate } = event.data;
   const frameSize = 2048;
-  const hopSize = Math.floor(sampleRate * 0.25); // 4 Hz
+  const hopSize = Math.floor(sampleRate * 0.1); // 10 Hz para maior resolução em mixes com instrumentos
   const detector = PitchDetector.forFloat32Array(frameSize);
 
   const midiVals: number[] = [];
@@ -74,8 +74,13 @@ self.onmessage = (event: MessageEvent<AnalyzeSongMessage>) => {
 
   for (let start = 0; start + frameSize <= samples.length; start += hopSize) {
     const frame = samples.subarray(start, start + frameSize);
+    let sumSq = 0;
+    for (let i = 0; i < frame.length; i++) sumSq += frame[i] * frame[i];
+    const rms = Math.sqrt(sumSq / frame.length);
+    if (rms < 0.006) continue;
+
     const [pitch, clarity] = detector.findPitch(frame, sampleRate);
-    if (clarity > 0.78 && pitch >= 80 && pitch <= 1100) {
+    if (clarity > 0.48 && pitch >= 85 && pitch <= 1050) {
       const m = hzToMidi(pitch);
       if (m >= 24 && m <= 96) {
         midiVals.push(m);
