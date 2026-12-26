@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ExternalLink, Radio, Users } from "lucide-react";
+import { ExternalLink, Play, Plus, Radio, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 interface Props {
@@ -11,6 +11,11 @@ interface Props {
 
 export const RehearsalRoomClient: React.FC<Props> = ({ shareCode: initialCode, initialRoomData = null }) => {
   const [rooms, setRooms] = useState<any[]>([]);
+  const [analyses, setAnalyses] = useState<any[]>([]);
+  const [selectedAnalysisId, setSelectedAnalysisId] = useState("");
+  const [itemNotes, setItemNotes] = useState("");
+  const [addingItem, setAddingItem] = useState(false);
+
   const [newRoomName, setNewRoomName] = useState("");
   const [activeCode, setActiveCode] = useState(initialCode || "");
   const [roomData, setRoomData] = useState<{ room: any; items: any[] } | null>(initialRoomData);
@@ -33,6 +38,14 @@ export const RehearsalRoomClient: React.FC<Props> = ({ shareCode: initialCode, i
       fetch("/api/v1/rooms")
         .then((r) => (r.ok ? r.json() : { rooms: [] }))
         .then((d) => setRooms(d.rooms || []))
+        .catch(() => {});
+      fetch("/api/v1/analyses")
+        .then((r) => (r.ok ? r.json() : { items: [] }))
+        .then((d) => {
+          const items = d.items || [];
+          setAnalyses(items);
+          if (items.length > 0) setSelectedAnalysisId(items[0].id);
+        })
         .catch(() => {});
     } else if (!initialRoomData) {
       loadRoomByCode(initialCode);
@@ -76,6 +89,40 @@ export const RehearsalRoomClient: React.FC<Props> = ({ shareCode: initialCode, i
       setActiveCode(created.share_code);
       loadRoomByCode(created.share_code);
     }
+  };
+
+  const handleAddItem = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!roomData?.room?.id || !selectedAnalysisId) return;
+    setAddingItem(true);
+    setError(null);
+    try {
+      const resp = await fetch(`/api/v1/rooms/${roomData.room.id}/active-item`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ analysis_id: selectedAnalysisId, notes: itemNotes.trim() || undefined }),
+      });
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        throw new Error(err.detail || "Erro ao adicionar música");
+      }
+      setItemNotes("");
+      await loadRoomByCode(roomData.room.share_code);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Erro ao adicionar música");
+    } finally {
+      setAddingItem(false);
+    }
+  };
+
+  const handleSetActive = async (itemId: string) => {
+    if (!roomData?.room?.id) return;
+    await fetch(`/api/v1/rooms/${roomData.room.id}/active-item`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ active_item_id: itemId }),
+    });
+    await loadRoomByCode(roomData.room.share_code);
   };
 
   return (
@@ -148,8 +195,42 @@ export const RehearsalRoomClient: React.FC<Props> = ({ shareCode: initialCode, i
             </button>
           </div>
 
+          {!initialCode && analyses.length > 0 && (
+            <form onSubmit={handleAddItem} className="rounded-xl bg-slate-950 border border-slate-800 p-3.5 space-y-2.5">
+              <div className="text-xs font-medium text-slate-300">Adicionar música analisada ao repertório</div>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <select
+                  value={selectedAnalysisId}
+                  onChange={(e) => setSelectedAnalysisId(e.target.value)}
+                  className="flex-1 rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-xs text-white"
+                >
+                  {analyses.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.songs_cache?.normalized_title || "Música"} ({a.songs_cache?.normalized_artist || ""}) · Tom{" "}
+                      {a.custom_key || a.recommended_key}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  value={itemNotes}
+                  onChange={(e) => setItemNotes(e.target.value)}
+                  placeholder="Obs (ex: Só piano e voz)"
+                  className="sm:w-44 rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-xs text-white"
+                />
+                <button
+                  disabled={addingItem}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs flex items-center justify-center gap-1 disabled:opacity-50"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Adicionar
+                </button>
+              </div>
+            </form>
+          )}
+
           {roomData.items.length === 0 ? (
-            <p className="text-sm text-slate-400">Nenhuma música adicionada ao repertório ainda.</p>
+            <p className="text-sm text-slate-400">
+              Nenhuma música adicionada ao repertório ainda. Analise uma música na aba Analisar e adicione aqui.
+            </p>
           ) : (
             <div className="space-y-2.5">
               {roomData.items.map((item) => {
@@ -175,16 +256,27 @@ export const RehearsalRoomClient: React.FC<Props> = ({ shareCode: initialCode, i
                       </div>
                       {item.notes && <div className="text-xs text-slate-400 mt-1">{item.notes}</div>}
                     </div>
-                    {analysis?.generated_cifraclub_url && (
-                      <a
-                        href={analysis.generated_cifraclub_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="px-3 py-1.5 rounded-lg bg-orange-500 text-slate-950 font-semibold text-xs flex items-center gap-1 shrink-0"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" /> Cifra
-                      </a>
-                    )}
+                    <div className="flex items-center gap-2 shrink-0">
+                      {!initialCode && !isActive && (
+                        <button
+                          onClick={() => handleSetActive(item.id)}
+                          className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs flex items-center gap-1"
+                          title="Destacar como música atual para a banda"
+                        >
+                          <Play className="w-3 h-3" /> Tocar
+                        </button>
+                      )}
+                      {analysis?.generated_cifraclub_url && (
+                        <a
+                          href={analysis.generated_cifraclub_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-3 py-1.5 rounded-lg bg-orange-500 text-slate-950 font-semibold text-xs flex items-center gap-1"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" /> Cifra
+                        </a>
+                      )}
+                    </div>
                   </div>
                 );
               })}
