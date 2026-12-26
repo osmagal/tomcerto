@@ -128,7 +128,7 @@ export const RehearsalRoomClient: React.FC<Props> = ({ shareCode: initialCode, i
   return (
     <div className="space-y-5">
       {!initialCode && (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 space-y-4">
+        <div className="rounded-3xl border border-white/10 bg-slate-900/80 backdrop-blur-xl p-5 shadow-xl space-y-4">
           <h2 className="text-lg font-semibold text-white flex items-center gap-2">
             <Users className="w-5 h-5 text-emerald-400" /> Salas de Ensaio
           </h2>
@@ -137,9 +137,11 @@ export const RehearsalRoomClient: React.FC<Props> = ({ shareCode: initialCode, i
               value={newRoomName}
               onChange={(e) => setNewRoomName(e.target.value)}
               placeholder="Nome do culto ou ensaio (ex: Domingo Noite)"
-              className="flex-1 rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+              className="flex-1 min-w-0 min-h-[44px] rounded-xl bg-slate-950/90 border border-white/10 px-3.5 py-2 text-sm text-white"
             />
-            <button className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-semibold text-sm">Criar</button>
+            <button className="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition shrink-0">
+              Criar
+            </button>
           </form>
 
           {rooms.length > 0 && (
@@ -151,7 +153,7 @@ export const RehearsalRoomClient: React.FC<Props> = ({ shareCode: initialCode, i
                     setActiveCode(r.share_code);
                     loadRoomByCode(r.share_code);
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-500 text-xs text-slate-200"
+                  className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-slate-950/90 border border-white/10 hover:border-emerald-500/60 text-xs text-slate-200 transition"
                 >
                   {r.name} · <span className="text-emerald-400 font-mono">{r.share_code}</span>
                 </button>
@@ -164,11 +166,11 @@ export const RehearsalRoomClient: React.FC<Props> = ({ shareCode: initialCode, i
               value={activeCode}
               onChange={(e) => setActiveCode(e.target.value.toUpperCase())}
               placeholder="Código da sala (ex: DOM-742)"
-              className="flex-1 rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white font-mono"
+              className="flex-1 min-w-0 min-h-[44px] rounded-xl bg-slate-950/90 border border-white/10 px-3.5 py-2 text-sm text-white font-mono"
             />
             <button
               onClick={() => loadRoomByCode(activeCode)}
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium"
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium transition shrink-0"
             >
               Abrir Sala
             </button>
