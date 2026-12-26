@@ -5,6 +5,10 @@ export const metadata: Metadata = {
   title: "TomCerto — Tom Ideal & Cifra Club",
   description: "Descubra o tom ideal para sua voz a partir de links do YouTube e envie para a banda.",
   manifest: "/manifest.webmanifest",
+  icons: {
+    icon: "/icon.svg",
+    apple: "/icon-192.svg",
+  },
 };
 
 export const viewport: Viewport = {
