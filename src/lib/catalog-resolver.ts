@@ -40,11 +40,25 @@ async function searchItunesAndDeezer(queryText: string): Promise<string | null> 
 
   try {
     const itunesResp = await fetch(
-      `https://itunes.apple.com/search?term=${term}&country=BR&media=music&limit=3`,
+      `https://itunes.apple.com/search?term=${term}&country=BR&media=music&limit=5`,
       { signal: AbortSignal.timeout(4000) }
     );
     if (itunesResp.ok) {
       const data = (await itunesResp.json()) as { results?: Array<{ previewUrl?: string }> };
+      const preview = data.results?.find((r) => r.previewUrl)?.previewUrl;
+      if (preview) return preview;
+    }
+  } catch {
+    // tenta iTunes global e Deezer
+  }
+
+  try {
+    const itunesGlobal = await fetch(
+      `https://itunes.apple.com/search?term=${term}&media=music&limit=5`,
+      { signal: AbortSignal.timeout(4000) }
+    );
+    if (itunesGlobal.ok) {
+      const data = (await itunesGlobal.json()) as { results?: Array<{ previewUrl?: string }> };
       const preview = data.results?.find((r) => r.previewUrl)?.previewUrl;
       if (preview) return preview;
     }

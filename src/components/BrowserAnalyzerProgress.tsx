@@ -31,7 +31,9 @@ export const BrowserAnalyzerProgress: React.FC<Props> = ({ metadata, instrument,
 
     async function run() {
       if (!metadata.preview_proxy_url) {
-        onError("Preview oficial não encontrado nos catálogos (iTunes/Deezer) para esta faixa.");
+        onError(
+          `Preview oficial não encontrado para "${metadata.normalized_title} — ${metadata.normalized_artist}".`
+        );
         return;
       }
 
