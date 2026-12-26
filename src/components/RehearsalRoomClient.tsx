@@ -198,28 +198,28 @@ export const RehearsalRoomClient: React.FC<Props> = ({ shareCode: initialCode, i
           {!initialCode && analyses.length > 0 && (
             <form onSubmit={handleAddItem} className="rounded-xl bg-slate-950 border border-slate-800 p-3.5 space-y-2.5">
               <div className="text-xs font-medium text-slate-300">Adicionar música analisada ao repertório</div>
+              <select
+                value={selectedAnalysisId}
+                onChange={(e) => setSelectedAnalysisId(e.target.value)}
+                className="w-full min-w-0 rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-xs text-white truncate"
+              >
+                {analyses.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.songs_cache?.normalized_title || "Música"} ({a.songs_cache?.normalized_artist || ""}) · Tom{" "}
+                    {a.custom_key || a.recommended_key}
+                  </option>
+                ))}
+              </select>
               <div className="flex flex-col sm:flex-row gap-2">
-                <select
-                  value={selectedAnalysisId}
-                  onChange={(e) => setSelectedAnalysisId(e.target.value)}
-                  className="flex-1 rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-xs text-white"
-                >
-                  {analyses.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.songs_cache?.normalized_title || "Música"} ({a.songs_cache?.normalized_artist || ""}) · Tom{" "}
-                      {a.custom_key || a.recommended_key}
-                    </option>
-                  ))}
-                </select>
                 <input
                   value={itemNotes}
                   onChange={(e) => setItemNotes(e.target.value)}
                   placeholder="Obs (ex: Só piano e voz)"
-                  className="sm:w-44 rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-xs text-white"
+                  className="flex-1 min-w-0 rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-xs text-white"
                 />
                 <button
                   disabled={addingItem}
-                  className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs flex items-center justify-center gap-1 disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs flex items-center justify-center gap-1 shrink-0 disabled:opacity-50"
                 >
                   <Plus className="w-3.5 h-3.5" /> Adicionar
                 </button>
